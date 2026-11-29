@@ -59,10 +59,16 @@ fun AppNavigation() {
         }
 
         Pantalla.HOME -> {
+            val checkIns by checkInViewModel.allCheckIns.collectAsState()
             HomeScreen(
                 aliasUsuario = aliasFinal,
+                ultimoCheckIn = checkIns.firstOrNull(),
+                totalCheckIns = checkIns.size,
                 onNavigateToCheckIn = {
                     pantallaActual = Pantalla.CHECKIN
+                },
+                onNavigateToHistory = {
+                    pantallaActual = Pantalla.HISTORIAL
                 },
                 onNavigateToChat = {
                     pantallaActual = Pantalla.CHAT
