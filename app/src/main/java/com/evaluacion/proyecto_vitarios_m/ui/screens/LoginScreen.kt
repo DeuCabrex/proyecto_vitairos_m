@@ -1,6 +1,7 @@
 package com.evaluacion.proyecto_vitarios_m.ui.screens
 
 import android.util.Patterns
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,9 +11,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.evaluacion.proyecto_vitarios_m.R
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
 
 @Composable
@@ -89,22 +93,18 @@ fun LoginScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Image(
+            painter = painterResource(id = R.drawable.vitairos_m_logo),
+            contentDescription = "Logo VITAIROS-M",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .width(250.dp)
+                .height(68.dp)
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "VITAIROS-M",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = NavyPrincipal
-        )
-
-        Text(
-            text = "Acompañamiento & Bienestar Emocional",
-            fontSize = 13.sp,
-            color = GrisAzulado
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
 
         Card(
             colors = CardDefaults.cardColors(containerColor = FondoSecundario),
