@@ -8,7 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evaluacion.proyecto_vitarios_m.R
 import com.evaluacion.proyecto_vitarios_m.data.local.entity.CheckInEntity
+import com.evaluacion.proyecto_vitarios_m.data.remote.ExternalAdviceClient
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -38,6 +40,27 @@ fun HomeScreen(
     onLogout: () -> Unit
 ) {
     val esCheckInDeHoy = ultimoCheckIn?.let { esMismoDia(it.timestamp, System.currentTimeMillis()) } ?: false
+    val scope = rememberCoroutineScope()
+
+    var consejoTexto by remember { mutableStateOf("Cargando recomendación de bienestar...") }
+    var cargandoConsejo by remember { mutableStateOf(false) }
+
+    suspend fun cargarConsejoExterno() {
+        cargandoConsejo = true
+        try {
+            consejoTexto = ExternalAdviceClient.getRandomSpanishAdvice(
+                excludeText = consejoTexto
+            )
+        } catch (e: Exception) {
+            consejoTexto = "Tómate unos minutos hoy para respirar profundo y hacer una pausa consciente."
+        } finally {
+            cargandoConsejo = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        cargarConsejoExterno()
+    }
 
     Scaffold(
         containerColor = FondoPrincipal,
@@ -244,6 +267,55 @@ fun HomeScreen(
                             color = GrisAzulado
                         )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = FondoSecundario),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "CONSEJO DEL DÍA · API EXTERNA",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CianTexto,
+                            letterSpacing = 0.8.sp
+                        )
+                        TextButton(
+                            onClick = {
+                                if (!cargandoConsejo) {
+                                    scope.launch { cargarConsejoExterno() }
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(26.dp)
+                        ) {
+                            Text(
+                                text = if (cargandoConsejo) "Actualizando..." else "↻ Otro",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AzulDigital
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "“$consejoTexto”",
+                        fontSize = 13.sp,
+                        color = NavyPrincipal,
+                        lineHeight = 18.sp
+                    )
                 }
             }
 
