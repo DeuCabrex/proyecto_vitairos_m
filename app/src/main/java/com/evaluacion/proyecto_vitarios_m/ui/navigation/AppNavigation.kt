@@ -8,6 +8,7 @@ import com.evaluacion.proyecto_vitarios_m.ui.screens.CheckInScreen
 import com.evaluacion.proyecto_vitarios_m.ui.screens.CrisisScreen
 import com.evaluacion.proyecto_vitarios_m.ui.screens.HistoryScreen
 import com.evaluacion.proyecto_vitarios_m.ui.screens.HomeScreen
+import com.evaluacion.proyecto_vitarios_m.ui.screens.HoraAgendada
 import com.evaluacion.proyecto_vitarios_m.ui.screens.LoginScreen
 import com.evaluacion.proyecto_vitarios_m.ui.screens.OnboardingScreen
 import com.evaluacion.proyecto_vitarios_m.ui.screens.ProfessionalsScreen
@@ -31,6 +32,7 @@ fun AppNavigation() {
     val context = LocalContext.current
     var pantallaActual by remember { mutableStateOf(Pantalla.ONBOARDING) }
     var aliasUsuario by remember { mutableStateOf("Usuario Demo") }
+    var horaAgendada by remember { mutableStateOf<HoraAgendada?>(null) }
 
     val checkInViewModel: CheckInViewModel = viewModel()
     val chatViewModel: ChatViewModel = viewModel()
@@ -64,6 +66,7 @@ fun AppNavigation() {
                 aliasUsuario = aliasFinal,
                 ultimoCheckIn = checkIns.firstOrNull(),
                 totalCheckIns = checkIns.size,
+                horaAgendada = horaAgendada,
                 onNavigateToCheckIn = {
                     pantallaActual = Pantalla.CHECKIN
                 },
@@ -99,6 +102,9 @@ fun AppNavigation() {
 
         Pantalla.HISTORIAL -> {
             val checkIns by checkInViewModel.allCheckIns.collectAsState()
+            LaunchedEffect(Unit) {
+                checkInViewModel.sincronizarDesdeBackend()
+            }
             HistoryScreen(
                 checkIns = checkIns,
                 onNavigateBack = {
@@ -128,6 +134,10 @@ fun AppNavigation() {
 
         Pantalla.PROFESIONALES -> {
             ProfessionalsScreen(
+                horaAgendadaActual = horaAgendada,
+                onHoraAgendada = { nuevaCita ->
+                    horaAgendada = nuevaCita
+                },
                 onNavigateBack = {
                     pantallaActual = Pantalla.HOME
                 }

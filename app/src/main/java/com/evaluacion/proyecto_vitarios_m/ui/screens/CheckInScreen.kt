@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
@@ -54,6 +54,14 @@ fun CheckInScreen(
     onNavigateToHistory: () -> Unit
 ) {
     val context = LocalContext.current
+    val errorMessage by viewModel.errorMessage.collectAsState()
+
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            viewModel.clearError()
+        }
+    }
 
     val moods = listOf(
         MoodOption(1, "😫", "Muy mal", Color(0xFFEF5350)),
@@ -76,7 +84,6 @@ fun CheckInScreen(
     var selectedCategory by remember { mutableStateOf<CategoryOption?>(null) }
     var noteText by remember { mutableStateOf("") }
 
-    // Estado y Launcher para integrar la Cámara del dispositivo
     var fotoCapturada by remember { mutableStateOf<Bitmap?>(null) }
     val launcherCamara = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
@@ -114,26 +121,25 @@ fun CheckInScreen(
             .statusBarsPadding()
             .padding(bottom = 16.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
         ) {
-            TextButton(onClick = onNavigateBack) {
+            TextButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.align(Alignment.CenterStart)
+            ) {
                 Text("← Volver", color = AzulDigital, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
-            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = "Check-in Emocional",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                color = NavyPrincipal
+                color = NavyPrincipal,
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = onNavigateToHistory) {
-                Text("Historial", color = AzulDigital, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
         }
 
         HorizontalDivider(color = FondoSecundario, thickness = 1.dp)

@@ -1,6 +1,5 @@
 package com.evaluacion.proyecto_vitarios_m.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +20,7 @@ import com.evaluacion.proyecto_vitarios_m.R
 import com.evaluacion.proyecto_vitarios_m.data.local.entity.CheckInEntity
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -29,6 +29,7 @@ fun HomeScreen(
     aliasUsuario: String,
     ultimoCheckIn: CheckInEntity? = null,
     totalCheckIns: Int = 0,
+    horaAgendada: HoraAgendada? = null,
     onNavigateToCheckIn: () -> Unit,
     onNavigateToHistory: () -> Unit = {},
     onNavigateToChat: () -> Unit,
@@ -36,29 +37,64 @@ fun HomeScreen(
     onNavigateToProfessionals: () -> Unit,
     onLogout: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FondoPrincipal)
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(
+    val esCheckInDeHoy = ultimoCheckIn?.let { esMismoDia(it.timestamp, System.currentTimeMillis()) } ?: false
+
+    Scaffold(
+        containerColor = FondoPrincipal,
+        bottomBar = {
+            NavigationBar(
+                containerColor = FondoSecundario,
+                contentColor = NavyPrincipal
+            ) {
+                NavigationBarItem(
+                    selected = true,
+                    onClick = {},
+                    icon = { Text("🏠", fontSize = 16.sp) },
+                    label = { Text("Inicio", fontSize = 10.sp, maxLines = 1) }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onNavigateToCheckIn,
+                    icon = { Text("🌱", fontSize = 16.sp) },
+                    label = { Text("Check-in", fontSize = 10.sp, maxLines = 1) }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onNavigateToChat,
+                    icon = { Text("💬", fontSize = 16.sp) },
+                    label = { Text("Chat", fontSize = 10.sp, maxLines = 1) }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onNavigateToProfessionals,
+                    icon = { Text("🩺", fontSize = 16.sp) },
+                    label = { Text("Profesionales", fontSize = 10.sp, maxLines = 1) }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onNavigateToHistory,
+                    icon = { Text("📖", fontSize = 16.sp) },
+                    label = { Text("Historial", fontSize = 10.sp, maxLines = 1) }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .background(FondoPrincipal)
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Image(
                     painter = painterResource(id = R.drawable.vitairos_m_logo),
                     contentDescription = "Logo VITAIROS-M",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .width(154.dp)
-                        .height(40.dp)
+                        .width(148.dp)
+                        .height(38.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -68,237 +104,184 @@ fun HomeScreen(
                     color = NavyPrincipal
                 )
                 Text(
-                    text = "Tómate un momento para revisar cómo estás hoy.",
+                    text = "Resumen de tu jornada en VITAIROS-M.",
                     fontSize = 12.sp,
                     color = GrisAzulado
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = onNavigateToCrisis,
-                colors = ButtonDefaults.buttonColors(containerColor = MintSuave),
+            // 1. Check-in del día
+            Card(
+                colors = CardDefaults.cardColors(containerColor = FondoSecundario),
                 shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "🚨 Ayuda Urgente",
-                    color = CianTexto,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MintSuave.copy(alpha = 0.55f)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateToHistory() }
-        ) {
-            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable {
+                        if (ultimoCheckIn != null) onNavigateToHistory() else onNavigateToCheckIn()
+                    }
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (esCheckInDeHoy) "CHECK-IN DEL DÍA" else "ÚLTIMO CHECK-IN",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CianTexto,
+                            letterSpacing = 0.8.sp
+                        )
+                        Text(
+                            text = if (totalCheckIns > 0) "Total: $totalCheckIns" else "Sin registros",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GrisAzulado
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    if (ultimoCheckIn != null) {
+                        Text(
+                            text = moodResumenTexto(ultimoCheckIn.moodId),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NavyPrincipal
+                        )
+                        if (ultimoCheckIn.category.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Área: ${ultimoCheckIn.category}",
+                                fontSize = 12.sp,
+                                color = AzulDigital,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (ultimoCheckIn.note.isNotBlank()) {
+                                "“${ultimoCheckIn.note}” · ${formatearHoraCorta(ultimoCheckIn.timestamp)}"
+                            } else {
+                                "Registrado el ${formatearHoraCorta(ultimoCheckIn.timestamp)}"
+                            },
+                            fontSize = 12.sp,
+                            color = GrisAzulado
+                        )
+                    } else {
+                        Text(
+                            text = "Aún no has registrado tu check-in de hoy.",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NavyPrincipal
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Toca la pestaña Check-in abajo para registrar cómo te sientes.",
+                            fontSize = 12.sp,
+                            color = GrisAzulado
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 2. Profesional agendado
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (horaAgendada != null) MintSuave else AzulSuave
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToProfessionals() }
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = if (ultimoCheckIn != null) {
-                            "ÚLTIMO REGISTRO · ${moodResumenTexto(ultimoCheckIn.moodId)}"
-                        } else {
-                            "TU ESPACIO PERSONAL"
-                        },
+                        text = "PROFESIONAL AGENDADO",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = CianTexto,
                         letterSpacing = 0.8.sp
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = if (ultimoCheckIn != null) {
-                            if (ultimoCheckIn.note.isNotBlank()) {
-                                "“${ultimoCheckIn.note}”"
-                            } else {
-                                "Registrado el ${formatearHoraCorta(ultimoCheckIn.timestamp)}"
-                            }
-                        } else {
-                            "Aún no tienes registros. Haz tu primer check-in del día."
-                        },
-                        fontSize = 12.sp,
-                        color = NavyPrincipal,
-                        maxLines = 1
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    if (horaAgendada != null) {
+                        Text(
+                            text = horaAgendada.profesional.nombre,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NavyPrincipal
+                        )
+                        Text(
+                            text = horaAgendada.profesional.especialidad,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AzulDigital
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "📅 Fecha seleccionada: ${horaAgendada.fechaTexto}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NavyPrincipal
+                        )
+                    } else {
+                        Text(
+                            text = "No tienes una hora agendada aún.",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NavyPrincipal
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Ve a Profesionales en la barra inferior para elegir especialista y fecha.",
+                            fontSize = 12.sp,
+                            color = GrisAzulado
+                        )
+                    }
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text(
-                    text = if (totalCheckIns > 0) "Historial ($totalCheckIns) →" else "Ver →",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CianTexto
-                )
             }
-        }
 
-        Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = FondoSecundario),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Button(
+                onClick = onNavigateToCrisis,
+                colors = ButtonDefaults.buttonColors(containerColor = MintSuave),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+            ) {
                 Text(
-                    text = "REGISTRO EMOCIONAL",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "🚨 Ayuda Urgente",
                     color = CianTexto,
-                    letterSpacing = 1.sp
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = "¿Cómo te sientes en este momento?",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NavyPrincipal
-                )
-                Text(
-                    text = "Identifica patrones y reflexiona sobre tu jornada.",
-                    fontSize = 12.sp,
-                    color = GrisAzulado
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Button(
-                    onClick = onNavigateToCheckIn,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulDigital),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text(
-                        text = "Registrar cómo me siento",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = FondoPrincipal
-                    )
-                }
             }
-        }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = AzulSuave),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "ORIENTACIÓN GUIADA",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CianTexto,
-                    letterSpacing = 1.sp
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = "Hablar con VITAIROS-M",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NavyPrincipal
-                )
-                Text(
-                    text = "Recibe contención o sugerencias de autocuidado.",
-                    fontSize = 12.sp,
-                    color = GrisAzulado
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedButton(
-                    onClick = onNavigateToChat,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    border = BorderStroke(1.dp, AzulDigital),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text(
-                        text = "Iniciar conversación",
-                        color = NavyPrincipal,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            TextButton(
+                onClick = onLogout,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Cerrar Sesión", color = GrisAzulado, fontSize = 12.sp)
             }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = FondoSecundario),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "RED PROFESIONAL",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CianTexto,
-                    letterSpacing = 1.sp
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = "Especialistas y Citas",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NavyPrincipal
-                )
-                Text(
-                    text = "Explora la red de apoyo profesional disponible.",
-                    fontSize = 12.sp,
-                    color = GrisAzulado
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = onNavigateToProfessionals,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    border = BorderStroke(1.dp, GrisAzulado.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text(
-                        text = "Ver profesionales",
-                        color = NavyPrincipal,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        TextButton(
-            onClick = onLogout,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            Text("Cerrar Sesión", color = GrisAzulado, fontSize = 12.sp)
         }
     }
+}
+
+private fun esMismoDia(ts1: Long, ts2: Long): Boolean {
+    val c1 = Calendar.getInstance().apply { timeInMillis = ts1 }
+    val c2 = Calendar.getInstance().apply { timeInMillis = ts2 }
+    return c1.get(Calendar.YEAR) == c2.get(Calendar.YEAR) &&
+            c1.get(Calendar.DAY_OF_YEAR) == c2.get(Calendar.DAY_OF_YEAR)
 }
 
 private fun moodResumenTexto(moodId: Int): String {
