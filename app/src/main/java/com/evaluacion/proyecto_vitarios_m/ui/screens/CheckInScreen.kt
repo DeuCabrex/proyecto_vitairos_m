@@ -2,8 +2,13 @@ package com.evaluacion.proyecto_vitarios_m.ui.screens
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -85,11 +90,30 @@ fun CheckInScreen(
     var noteText by remember { mutableStateOf("") }
 
     var fotoCapturada by remember { mutableStateOf<Bitmap?>(null) }
+
     val launcherCamara = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
             fotoCapturada = bitmap
+        }
+    }
+
+    val launcherGaleria = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                fotoCapturada = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    ImageDecoder.decodeBitmap(source)
+                } else {
+                    @Suppress("DEPRECATION")
+                    MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(context, "No se pudo cargar la imagen", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -100,9 +124,9 @@ fun CheckInScreen(
 
         val textoCompartir = """
             🌱 Mi registro en VITAIROS-M:
-            • Estado de ánimo: $emoji $moodLabel
-            • Relacionado con: $categoryLabel
-            • Nota: ${if (noteText.isNotEmpty()) noteText else "Sin nota"}
+- Estado de ánimo: $emoji $moodLabel
+- Relacionado con: $categoryLabel
+- Nota: ${if (noteText.isNotEmpty()) noteText else "Sin nota"}
         """.trimIndent()
 
         val sendIntent = Intent().apply {
@@ -287,7 +311,7 @@ fun CheckInScreen(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { launcherCamara.launch(null) },
@@ -295,7 +319,24 @@ fun CheckInScreen(
                                 modifier = Modifier.height(40.dp)
                             ) {
                                 Text(
-                                    text = if (fotoCapturada == null) "📷 Tomar foto" else "📷 Cambiar foto",
+                                    text = "📷 Cámara",
+                                    fontSize = 12.sp,
+                                    color = NavyPrincipal,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    launcherGaleria.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Text(
+                                    text = "🖼️ Galería",
                                     fontSize = 12.sp,
                                     color = NavyPrincipal,
                                     fontWeight = FontWeight.Bold
@@ -305,7 +346,7 @@ fun CheckInScreen(
                             fotoCapturada?.let { bitmap ->
                                 Image(
                                     bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Foto capturada",
+                                    contentDescription = "Imagen adjunta",
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(RoundedCornerShape(8.dp))
