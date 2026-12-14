@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.evaluacion.proyecto_vitarios_m.ui.NativeResourcesHelper
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
 
 @Composable
@@ -96,6 +97,7 @@ fun CrisisScreen(
 
                 Button(
                     onClick = {
+                        NativeResourcesHelper.triggerCalmVibration(context, 300L)
                         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:*4141"))
                         context.startActivity(intent)
                     },
@@ -133,6 +135,7 @@ fun CrisisScreen(
 
                 OutlinedButton(
                     onClick = {
+                        NativeResourcesHelper.triggerCalmVibration(context, 300L)
                         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:6003607777"))
                         context.startActivity(intent)
                     },
@@ -167,6 +170,24 @@ fun CrisisScreen(
                     color = NavyPrincipal,
                     lineHeight = 18.sp
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        NativeResourcesHelper.triggerCalmVibration(context, 600L)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyPrincipal),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Iniciar respiración guiada (Vibración)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FondoPrincipal
+                    )
+                }
             }
         }
 
