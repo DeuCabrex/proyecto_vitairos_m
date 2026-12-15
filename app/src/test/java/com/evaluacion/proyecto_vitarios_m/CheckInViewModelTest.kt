@@ -5,7 +5,6 @@ import com.evaluacion.proyecto_vitarios_m.data.local.dao.CheckInDao
 import com.evaluacion.proyecto_vitarios_m.data.local.entity.CheckInEntity
 import com.evaluacion.proyecto_vitarios_m.data.local.repository.CheckInRepository
 import com.evaluacion.proyecto_vitarios_m.data.remote.RemoteCheckInDto
-import com.evaluacion.proyecto_vitarios_m.data.remote.VitairosBackendApi
 import com.evaluacion.proyecto_vitarios_m.ui.viewmodel.CheckInViewModel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +55,7 @@ class CheckInViewModelTest {
     @Test
     fun `guardarCheckIn guarda localmente y sincroniza con backend exitoso`() = runTest {
         val fakeRepo = CheckInRepository(FakeCheckInDao())
-        val okBackend = object : VitairosBackendApi {
+        val okBackend = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto) = Response.success(Unit)
             override suspend fun getAllCheckIns() = emptyList<RemoteCheckInDto>()
         }
@@ -74,7 +73,7 @@ class CheckInViewModelTest {
     @Test
     fun `guardarCheckIn mantiene respaldo local y muestra aviso cuando falla conexion`() = runTest {
         val fakeRepo = CheckInRepository(FakeCheckInDao())
-        val errorBackend = object : VitairosBackendApi {
+        val errorBackend = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto): Response<Unit> {
                 throw IOException("Sin conexión al servidor")
             }
@@ -92,7 +91,7 @@ class CheckInViewModelTest {
     @Test
     fun `sincronizarDesdeBackend importa registros remotos y eliminarCheckIn borra por id`() = runTest {
         val fakeRepo = CheckInRepository(FakeCheckInDao())
-        val backendConDatos = object : VitairosBackendApi {
+        val backendConDatos = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto) = Response.success(Unit)
             override suspend fun getAllCheckIns() = listOf(
                 RemoteCheckInDto(mood = "EXCELENTE", note = "Desde nube", timestamp = 123456L)

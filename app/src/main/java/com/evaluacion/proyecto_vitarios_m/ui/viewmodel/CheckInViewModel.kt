@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CheckInViewModel(
+class CheckInViewModel @JvmOverloads constructor(
     application: Application,
     customRepository: CheckInRepository? = null,
     private val backendApi: VitairosBackendApi = RetrofitClient.backendApi
