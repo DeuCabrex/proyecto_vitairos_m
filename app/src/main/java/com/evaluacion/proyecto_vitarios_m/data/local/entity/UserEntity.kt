@@ -9,5 +9,8 @@ data class UserEntity(
     val id: Long = 0,
     val alias: String,
     val email: String,
-    val emergencyContact: String = ""
+    val password: String = "",
+    val rol: String = "PACIENTE", // PACIENTE, PROFESIONAL, FAMILIAR, ADMIN
+    val emergencyContact: String = "",
+    val photoUri: String = ""
 )
