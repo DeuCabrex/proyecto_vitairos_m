@@ -4,7 +4,6 @@ import com.evaluacion.proyecto_vitarios_m.data.remote.ExternalQuoteApi
 import com.evaluacion.proyecto_vitarios_m.data.remote.QuoteDto
 import com.evaluacion.proyecto_vitarios_m.data.remote.RemoteCheckInDto
 import com.evaluacion.proyecto_vitarios_m.data.remote.RemoteRepository
-import com.evaluacion.proyecto_vitarios_m.data.remote.VitairosBackendApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +22,7 @@ class RemoteRepositoryTest {
                 return listOf(QuoteDto(quote = "Sigue adelante.", author = "Anónimo"))
             }
         }
-        val fakeBackendApi = object : VitairosBackendApi {
+        val fakeBackendApi = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto) = Response.success(Unit)
             override suspend fun getAllCheckIns() = emptyList<RemoteCheckInDto>()
         }
@@ -43,7 +42,7 @@ class RemoteRepositoryTest {
                 throw IOException("Sin conexión a internet")
             }
         }
-        val fakeBackendApi = object : VitairosBackendApi {
+        val fakeBackendApi = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto) = Response.success(Unit)
             override suspend fun getAllCheckIns() = emptyList<RemoteCheckInDto>()
         }
@@ -59,7 +58,7 @@ class RemoteRepositoryTest {
         val fakeQuoteApi = object : ExternalQuoteApi {
             override suspend fun getRandomQuote() = emptyList<QuoteDto>()
         }
-        val fakeBackendApi = object : VitairosBackendApi {
+        val fakeBackendApi = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto): Response<Unit> {
                 return Response.success(Unit)
             }
@@ -77,7 +76,7 @@ class RemoteRepositoryTest {
         val fakeQuoteApi = object : ExternalQuoteApi {
             override suspend fun getRandomQuote() = emptyList<QuoteDto>()
         }
-        val failingBackendApi = object : VitairosBackendApi {
+        val failingBackendApi = object : FakeVitairosBackendApi() {
             override suspend fun syncCheckIn(checkIn: RemoteCheckInDto): Response<Unit> {
                 throw IOException("Connection refused 10.0.2.2:8080")
             }

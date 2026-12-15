@@ -8,6 +8,7 @@ sealed class RolUsuario(
     abstract fun puedeVerPanelProfesional(): Boolean
     abstract fun puedeVerAlertasCrisis(): Boolean
     abstract fun puedeAdministrarUsuarios(): Boolean
+    abstract fun puedeAdministrarProfesionales(): Boolean
 
     class Paciente : RolUsuario(
         nombreRol = "PACIENTE",
@@ -17,6 +18,7 @@ sealed class RolUsuario(
         override fun puedeVerPanelProfesional() = false
         override fun puedeVerAlertasCrisis() = true
         override fun puedeAdministrarUsuarios() = false
+        override fun puedeAdministrarProfesionales() = false
     }
 
     class Profesional : RolUsuario(
@@ -27,6 +29,7 @@ sealed class RolUsuario(
         override fun puedeVerPanelProfesional() = true
         override fun puedeVerAlertasCrisis() = true
         override fun puedeAdministrarUsuarios() = false
+        override fun puedeAdministrarProfesionales() = false
     }
 
     class Familiar : RolUsuario(
@@ -37,6 +40,7 @@ sealed class RolUsuario(
         override fun puedeVerPanelProfesional() = false
         override fun puedeVerAlertasCrisis() = true
         override fun puedeAdministrarUsuarios() = false
+        override fun puedeAdministrarProfesionales() = false
     }
 
     class Administrador : RolUsuario(
@@ -47,6 +51,7 @@ sealed class RolUsuario(
         override fun puedeVerPanelProfesional() = true
         override fun puedeVerAlertasCrisis() = true
         override fun puedeAdministrarUsuarios() = true
+        override fun puedeAdministrarProfesionales() = true
     }
 
     companion object {

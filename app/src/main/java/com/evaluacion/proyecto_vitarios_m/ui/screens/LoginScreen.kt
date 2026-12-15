@@ -22,7 +22,7 @@ import com.evaluacion.proyecto_vitarios_m.R
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
 import com.evaluacion.proyecto_vitarios_m.ui.viewmodel.UserViewModel
 
-private enum class AuthMode { LOGIN, REGISTER, RECOVER }
+private enum class AuthMode { LOGIN, REGISTER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,10 +37,7 @@ fun LoginScreen(
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
-
-    val rolesDisponibles = listOf("PACIENTE", "PROFESIONAL", "FAMILIAR", "ADMIN")
-    var selectedRol by remember { mutableStateOf("PACIENTE") }
-    var rolExpanded by remember { mutableStateOf(false) }
+    var mostrarAyudaClave by remember { mutableStateOf(false) }
 
     val inputColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = NavyPrincipal,
@@ -85,17 +82,25 @@ fun LoginScreen(
                     text = when (mode) {
                         AuthMode.LOGIN -> "Iniciar Sesión"
                         AuthMode.REGISTER -> "Crear Cuenta"
-                        AuthMode.RECOVER -> "Recuperar Contraseña"
                     },
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = NavyPrincipal
                 )
+                Text(
+                    text = if (mode == AuthMode.LOGIN) {
+                        "Ingresa con el correo y la contraseña de tu cuenta."
+                    } else {
+                        "Tu cuenta se guardará como usuario paciente."
+                    },
+                    fontSize = 12.sp,
+                    color = GrisAzulado
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Campo Nombre / Alias (en Login y Registro)
-                AnimatedVisibility(visible = mode != AuthMode.RECOVER) {
+                // El nombre se solicita solo al crear una cuenta.
+                AnimatedVisibility(visible = mode == AuthMode.REGISTER) {
                     Column {
                         OutlinedTextField(
                             value = aliasInput,
@@ -119,7 +124,7 @@ fun LoginScreen(
                     }
                 }
 
-                // Campo Correo Electrónico (en los 3 modos)
+                // El correo identifica la cuenta en el inicio de sesión.
                 OutlinedTextField(
                     value = emailInput,
                     onValueChange = { emailInput = it },
@@ -147,7 +152,7 @@ fun LoginScreen(
                     onValueChange = { passwordInput = it },
                     label = {
                         Text(
-                            if (mode == AuthMode.RECOVER) "Nueva contraseña *" else "Contraseña *",
+                            "Contraseña *",
                             fontSize = 13.sp
                         )
                     },
@@ -167,7 +172,7 @@ fun LoginScreen(
                     colors = inputColors
                 )
 
-                // Confirmar Contraseña (solo en Registro)
+                // Confirmar contraseña solo al crear una cuenta.
                 AnimatedVisibility(visible = mode == AuthMode.REGISTER) {
                     Column {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -193,44 +198,6 @@ fun LoginScreen(
                     }
                 }
 
-                // Selector de los 4 Roles de Usuario (en Login y Registro)
-                AnimatedVisibility(visible = mode != AuthMode.RECOVER) {
-                    Column {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ExposedDropdownMenuBox(
-                            expanded = rolExpanded,
-                            onExpandedChange = { rolExpanded = !rolExpanded }
-                        ) {
-                            OutlinedTextField(
-                                value = selectedRol,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Rol de Usuario", fontSize = 13.sp) },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = rolExpanded) },
-                                modifier = Modifier
-                                    .menuAnchor()
-                                    .fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = inputColors
-                            )
-                            ExposedDropdownMenu(
-                                expanded = rolExpanded,
-                                onDismissRequest = { rolExpanded = false }
-                            ) {
-                                rolesDisponibles.forEach { rol ->
-                                    DropdownMenuItem(
-                                        text = { Text(rol, color = NavyPrincipal) },
-                                        onClick = {
-                                            selectedRol = rol
-                                            rolExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // Mensaje informativo (ej. contraseña recuperada)
                 authState.infoMessage?.let { msg ->
                     Spacer(modifier = Modifier.height(8.dp))
@@ -241,34 +208,38 @@ fun LoginScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+                authState.errorMessage?.let { message ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Botón Principal según modo
                 Button(
                     onClick = {
-                        when (mode) {
-                            AuthMode.LOGIN -> userViewModel.procesarLogin(
-                                alias = aliasInput,
+                        if (mode == AuthMode.LOGIN) {
+                            userViewModel.iniciarSesion(
                                 email = emailInput,
                                 password = passwordInput,
-                                rol = selectedRol,
                                 onSuccess = onLoginSuccess
                             )
-                            AuthMode.REGISTER -> userViewModel.procesarRegistro(
+                        } else {
+                            userViewModel.registrarCuenta(
                                 alias = aliasInput,
                                 email = emailInput,
                                 password = passwordInput,
                                 confirmPassword = confirmPasswordInput,
-                                rol = selectedRol,
                                 onSuccess = onLoginSuccess
-                            )
-                            AuthMode.RECOVER -> userViewModel.recuperarContrasena(
-                                email = emailInput,
-                                nuevaPassword = passwordInput
                             )
                         }
                     },
+                    enabled = !authState.isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
@@ -277,9 +248,8 @@ fun LoginScreen(
                 ) {
                     Text(
                         text = when (mode) {
-                            AuthMode.LOGIN -> "Ingresar"
-                            AuthMode.REGISTER -> "Registrarme"
-                            AuthMode.RECOVER -> "Restablecer Contraseña"
+                            AuthMode.LOGIN -> if (authState.isLoading) "Ingresando..." else "Iniciar sesión"
+                            AuthMode.REGISTER -> if (authState.isLoading) "Creando cuenta..." else "Crear cuenta"
                         },
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -289,48 +259,36 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Navegación entre Login / Registro / Recuperación
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TextButton(onClick = {
+                TextButton(
+                    onClick = {
                         userViewModel.limpiarErrores()
                         mode = if (mode == AuthMode.REGISTER) AuthMode.LOGIN else AuthMode.REGISTER
-                    }) {
-                        Text(
-                            text = if (mode == AuthMode.REGISTER) "Ya tengo cuenta" else "Crear cuenta",
-                            fontSize = 12.sp,
-                            color = AzulDigital,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
-
-                    TextButton(onClick = {
-                        userViewModel.limpiarErrores()
-                        mode = if (mode == AuthMode.RECOVER) AuthMode.LOGIN else AuthMode.RECOVER
-                    }) {
-                        Text(
-                            text = if (mode == AuthMode.RECOVER) "Volver a Login" else "¿Olvidaste tu clave?",
-                            fontSize = 12.sp,
-                            color = GrisAzulado
-                        )
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        userViewModel.guardarUsuario("Usuario Demo")
-                        onLoginSuccess("Usuario Demo")
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Ingresar como Usuario Demo", fontSize = 13.sp, color = NavyPrincipal, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (mode == AuthMode.REGISTER) "¿Ya tienes cuenta? Inicia sesión" else "¿Primera vez? Crear cuenta",
+                        fontSize = 12.sp,
+                        color = AzulDigital,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (mode == AuthMode.LOGIN) {
+                    TextButton(onClick = { mostrarAyudaClave = true }) {
+                        Text("¿Olvidaste tu contraseña? Contacta al administrador", fontSize = 11.sp, color = GrisAzulado)
+                    }
                 }
             }
         }
+    }
+
+    if (mostrarAyudaClave) {
+        AlertDialog(
+            onDismissRequest = { mostrarAyudaClave = false },
+            title = { Text("Recuperar contraseña") },
+            text = { Text("La recuperación automática por correo aún no está configurada. Contacta al administrador de la aplicación.") },
+            confirmButton = {
+                TextButton(onClick = { mostrarAyudaClave = false }) { Text("Entendido") }
+            }
+        )
     }
 }

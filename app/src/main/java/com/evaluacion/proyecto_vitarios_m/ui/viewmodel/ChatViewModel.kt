@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ChatViewModel(
+class ChatViewModel @JvmOverloads constructor(
     application: Application,
     customRepository: ChatRepository? = null
 ) : AndroidViewModel(application) {

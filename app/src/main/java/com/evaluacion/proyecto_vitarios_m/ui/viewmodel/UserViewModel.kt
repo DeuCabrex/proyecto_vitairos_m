@@ -7,6 +7,7 @@ import com.evaluacion.proyecto_vitarios_m.data.local.AppDatabase
 import com.evaluacion.proyecto_vitarios_m.data.local.RolUsuario
 import com.evaluacion.proyecto_vitarios_m.data.local.entity.UserEntity
 import com.evaluacion.proyecto_vitarios_m.data.repository.UserRepository
+import com.evaluacion.proyecto_vitarios_m.data.remote.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,12 +21,15 @@ data class AuthUiState(
     val emailError: String? = null,
     val passwordError: String? = null,
     val confirmPasswordError: String? = null,
-    val infoMessage: String? = null
+    val infoMessage: String? = null,
+    val errorMessage: String? = null,
+    val isLoading: Boolean = false
 )
 
-class UserViewModel(
+class UserViewModel @JvmOverloads constructor(
     application: Application,
-    customRepository: UserRepository? = null
+    customRepository: UserRepository? = null,
+    private val authRepository: AuthRepository = AuthRepository()
 ) : AndroidViewModel(application) {
 
     private val repository: UserRepository = customRepository
@@ -47,6 +51,74 @@ class UserViewModel(
 
     private val _authUiState = MutableStateFlow(AuthUiState())
     val authUiState: StateFlow<AuthUiState> = _authUiState.asStateFlow()
+
+    fun iniciarSesion(email: String, password: String, onSuccess: (String) -> Unit) {
+        val emailVal = AuthValidator.validateEmail(email)
+        val passVal = AuthValidator.validatePassword(password)
+        if (!emailVal.isValid || !passVal.isValid) {
+            _authUiState.value = AuthUiState(emailError = emailVal.errorMessage, passwordError = passVal.errorMessage)
+            return
+        }
+        viewModelScope.launch {
+            _authUiState.value = AuthUiState(isLoading = true)
+            try {
+                val account = authRepository.login(email, password)
+                guardarSesionLocal(account.alias, account.email, account.rol)
+                _authUiState.value = AuthUiState()
+                onSuccess(account.alias)
+            } catch (e: Exception) {
+                _authUiState.value = AuthUiState(errorMessage = e.message ?: "No se pudo iniciar sesión.")
+            }
+        }
+    }
+
+    fun registrarCuenta(
+        alias: String,
+        email: String,
+        password: String,
+        confirmPassword: String,
+        onSuccess: (String) -> Unit
+    ) {
+        val aliasVal = AuthValidator.validateName(alias)
+        val emailVal = AuthValidator.validateEmail(email)
+        val passVal = AuthValidator.validatePassword(password)
+        val matchVal = AuthValidator.validatePasswordMatch(password, confirmPassword)
+        if (!aliasVal.isValid || !emailVal.isValid || !passVal.isValid || !matchVal.isValid) {
+            _authUiState.value = AuthUiState(
+                aliasError = aliasVal.errorMessage,
+                emailError = emailVal.errorMessage,
+                passwordError = passVal.errorMessage,
+                confirmPasswordError = matchVal.errorMessage
+            )
+            return
+        }
+        viewModelScope.launch {
+            _authUiState.value = AuthUiState(isLoading = true)
+            try {
+                val account = authRepository.register(alias, email, password)
+                guardarSesionLocal(account.alias, account.email, account.rol)
+                _authUiState.value = AuthUiState()
+                onSuccess(account.alias)
+            } catch (e: Exception) {
+                _authUiState.value = AuthUiState(errorMessage = e.message ?: "No se pudo crear la cuenta.")
+            }
+        }
+    }
+
+    private suspend fun guardarSesionLocal(alias: String, email: String, rol: String) {
+        val current = userState.value?.takeIf { it.email.equals(email, ignoreCase = true) }
+        repository.saveUser(
+            UserEntity(
+                id = 1,
+                alias = alias,
+                email = email,
+                password = "",
+                rol = rol,
+                emergencyContact = current?.emergencyContact ?: "",
+                photoUri = current?.photoUri ?: ""
+            )
+        )
+    }
 
     fun guardarUsuario(alias: String) {
         viewModelScope.launch {

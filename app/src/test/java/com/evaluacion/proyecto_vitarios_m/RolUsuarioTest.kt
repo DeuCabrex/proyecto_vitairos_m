@@ -16,6 +16,7 @@ class RolUsuarioTest {
         assertTrue(rol.puedeVerAlertasCrisis())
         assertFalse(rol.puedeVerPanelProfesional())
         assertFalse(rol.puedeAdministrarUsuarios())
+        assertFalse(rol.puedeAdministrarProfesionales())
     }
 
     @Test
@@ -25,6 +26,7 @@ class RolUsuarioTest {
         assertTrue(rol.puedeVerPanelProfesional())
         assertTrue(rol.puedeVerAlertasCrisis())
         assertFalse(rol.puedeAdministrarUsuarios())
+        assertFalse(rol.puedeAdministrarProfesionales())
     }
 
     @Test
@@ -34,6 +36,7 @@ class RolUsuarioTest {
         assertFalse(rol.puedeVerPanelProfesional())
         assertTrue(rol.puedeVerAlertasCrisis())
         assertFalse(rol.puedeAdministrarUsuarios())
+        assertFalse(rol.puedeAdministrarProfesionales())
     }
 
     @Test
@@ -43,5 +46,6 @@ class RolUsuarioTest {
         assertTrue(rol.puedeVerPanelProfesional())
         assertTrue(rol.puedeVerAlertasCrisis())
         assertTrue(rol.puedeAdministrarUsuarios())
+        assertTrue(rol.puedeAdministrarProfesionales())
     }
 }

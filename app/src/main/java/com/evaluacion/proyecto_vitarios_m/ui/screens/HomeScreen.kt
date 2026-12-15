@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evaluacion.proyecto_vitarios_m.R
 import com.evaluacion.proyecto_vitarios_m.data.local.entity.CheckInEntity
-import com.evaluacion.proyecto_vitarios_m.data.remote.ExternalAdviceClient
+import com.evaluacion.proyecto_vitarios_m.data.remote.RemoteRepository
+import com.evaluacion.proyecto_vitarios_m.data.remote.AppointmentDto
 import com.evaluacion.proyecto_vitarios_m.ui.theme.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -31,33 +32,37 @@ fun HomeScreen(
     aliasUsuario: String,
     ultimoCheckIn: CheckInEntity? = null,
     totalCheckIns: Int = 0,
-    horaAgendada: HoraAgendada? = null,
+    horaAgendada: AppointmentDto? = null,
+    esAdministrador: Boolean = false,
     onNavigateToCheckIn: () -> Unit,
     onNavigateToHistory: () -> Unit = {},
     onNavigateToChat: () -> Unit,
     onNavigateToCrisis: () -> Unit,
     onNavigateToProfessionals: () -> Unit,
+    onNavigateToUsers: () -> Unit = {},
     onLogout: () -> Unit
 ) {
     val esCheckInDeHoy = ultimoCheckIn?.let { esMismoDia(it.timestamp, System.currentTimeMillis()) } ?: false
     val scope = rememberCoroutineScope()
 
-    var consejoTexto by remember { mutableStateOf("Cargando recomendación de bienestar...") }
-    var cargandoConsejo by remember { mutableStateOf(false) }
+    val remoteRepository = remember { RemoteRepository() }
+    var consejoTexto by remember { mutableStateOf("Cargando frase del día...") }
+    var consejoAutor by remember { mutableStateOf("") }
+    var cargandoConsejo by remember { mutableStateOf(true) }
 
     suspend fun cargarConsejoExterno() {
         cargandoConsejo = true
         try {
-            consejoTexto = ExternalAdviceClient.getRandomSpanishAdvice(
-                excludeText = consejoTexto
-            )
+            val frase = remoteRepository.getDailyQuote()
+            consejoTexto = frase.quote
+            consejoAutor = frase.author
         } catch (e: Exception) {
             consejoTexto = "Tómate unos minutos hoy para respirar profundo y hacer una pausa consciente."
+            consejoAutor = "VITAIROS-M (Modo Offline)"
         } finally {
             cargandoConsejo = false
         }
     }
-
     LaunchedEffect(Unit) {
         cargarConsejoExterno()
     }
@@ -99,6 +104,14 @@ fun HomeScreen(
                     icon = { Text("📖", fontSize = 16.sp) },
                     label = { Text("Historial", fontSize = 10.sp, maxLines = 1) }
                 )
+                if (esAdministrador) {
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onNavigateToUsers,
+                        icon = { Text("👥", fontSize = 16.sp) },
+                        label = { Text("Usuarios", fontSize = 9.sp, maxLines = 1) }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -235,13 +248,13 @@ fun HomeScreen(
 
                     if (horaAgendada != null) {
                         Text(
-                            text = horaAgendada.profesional.nombre,
+                            text = horaAgendada.professional.nombre,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = NavyPrincipal
                         )
                         Text(
-                            text = horaAgendada.profesional.especialidad,
+                            text = horaAgendada.professional.especialidad,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = AzulDigital
@@ -316,6 +329,14 @@ fun HomeScreen(
                         color = NavyPrincipal,
                         lineHeight = 18.sp
                     )
+                    if (consejoAutor.isNotBlank()) {
+                        Text(
+                            text = "— $consejoAutor",
+                            fontSize = 11.sp,
+                            color = GrisAzulado,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
 
