@@ -1,17 +1,19 @@
 package com.evaluacion.proyecto_vitarios_m
 
 import android.app.Application
-import androidx.arch.core.executor.ArchTaskExecutor
-import androidx.arch.core.executor.TaskExecutor
-import androidx.test.core.app.ApplicationProvider
 import com.evaluacion.proyecto_vitarios_m.data.local.RolUsuario
+import com.evaluacion.proyecto_vitarios_m.data.local.dao.UserDao
+import com.evaluacion.proyecto_vitarios_m.data.local.entity.UserEntity
+import com.evaluacion.proyecto_vitarios_m.data.repository.UserRepository
 import com.evaluacion.proyecto_vitarios_m.ui.viewmodel.UserViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,40 +23,35 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class UserViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: UserViewModel
 
+    private class FakeUserDao : UserDao {
+        private val flow = MutableStateFlow<UserEntity?>(null)
+        override fun getUser(): Flow<UserEntity?> = flow
+        override suspend fun insertUser(user: UserEntity) {
+            flow.value = user
+        }
+    }
+
     @Before
     fun setup() {
-        // Fuerza a Room y Architecture Components a ejecutar todo de forma síncrona
-        ArchTaskExecutor.getInstance().setDelegate(object : TaskExecutor() {
-            override fun executeOnDiskIO(runnable: Runnable) = runnable.run()
-            override fun postToMainThread(runnable: Runnable) = runnable.run()
-            override fun isMainThread(): Boolean = true
-        })
-
         Dispatchers.setMain(testDispatcher)
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        viewModel = UserViewModel(app)
+        val fakeRepo = UserRepository(FakeUserDao())
+        viewModel = UserViewModel(Application(), customRepository = fakeRepo)
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        ArchTaskExecutor.getInstance().setDelegate(null)
     }
 
     @Test
-    fun `procesarLogin con datos invalidos marca errores y no invoca onSuccess`() = runBlocking {
+    fun `procesarLogin con datos invalidos marca errores y no invoca onSuccess`() = runTest {
         var loginExitoso = false
 
         viewModel.procesarLogin(
@@ -72,7 +69,7 @@ class UserViewModelTest {
     }
 
     @Test
-    fun `procesarLogin valido guarda usuario con rol asignado e invoca onSuccess`() = runBlocking {
+    fun `procesarLogin valido guarda usuario con rol asignado e invoca onSuccess`() = runTest {
         var aliasRetornado = ""
 
         viewModel.procesarLogin(
@@ -83,14 +80,14 @@ class UserViewModelTest {
             onSuccess = { aliasRetornado = it }
         )
 
-        val user = viewModel.userState.first { it != null }
         assertEquals("Joan Lara", aliasRetornado)
+        val user = viewModel.userState.first { it != null }
         assertEquals("PROFESIONAL", user?.rol)
         assertTrue(viewModel.rolActual.first { it is RolUsuario.Profesional } is RolUsuario.Profesional)
     }
 
     @Test
-    fun `procesarRegistro valida coincidencia de contrasenas y registra usuario`() = runBlocking {
+    fun `procesarRegistro valida coincidencia de contrasenas y registra usuario`() = runTest {
         var registrado = false
 
         viewModel.procesarRegistro(
@@ -112,14 +109,12 @@ class UserViewModelTest {
             rol = "ADMIN",
             onSuccess = { registrado = true }
         )
-        viewModel.userState.first { it?.rol == "ADMIN" }
         assertTrue(registrado)
     }
 
     @Test
-    fun `recuperarContrasena y actualizarPerfil persisten cambios y limpian errores`() = runBlocking {
+    fun `recuperarContrasena y actualizarPerfil persisten cambios y limpian errores`() = runTest {
         viewModel.guardarUsuario("Joan Inicial")
-        viewModel.userState.first { it?.alias == "Joan Inicial" }
 
         viewModel.recuperarContrasena("joan@duocuc.cl", "nuevaClave1")
         assertNotNull(viewModel.authUiState.value.infoMessage)

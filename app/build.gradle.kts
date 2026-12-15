@@ -45,6 +45,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.androidx.compose.ui.test.android)
     testImplementation("org.robolectric:robolectric:4.16")
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("androidx.arch.core:core-testing:2.2.0")

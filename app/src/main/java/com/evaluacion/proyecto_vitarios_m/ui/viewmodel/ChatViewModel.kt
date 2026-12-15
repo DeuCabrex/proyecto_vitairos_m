@@ -12,34 +12,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ChatViewModel(application: Application) : AndroidViewModel(application) {
+class ChatViewModel(
+    application: Application,
+    customRepository: ChatRepository? = null
+) : AndroidViewModel(application) {
 
-    private val repository: ChatRepository
-    val messages: StateFlow<List<ChatMessageEntity>>
+    private val repository: ChatRepository = customRepository
+        ?: ChatRepository(AppDatabase.getDatabase(application).chatMessageDao())
 
-    init {
-        val dao = AppDatabase.getDatabase(application).chatMessageDao()
-        repository = ChatRepository(dao)
-
-        messages = repository.allMessages.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-    }
+    val messages: StateFlow<List<ChatMessageEntity>> = repository.allMessages.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     fun sendMessage(userText: String) {
         if (userText.isBlank()) return
 
         viewModelScope.launch {
-            // 1. Guardar mensaje del usuario
             val userMsg = ChatMessageEntity(
                 sender = "USER",
                 message = userText.trim()
             )
             repository.insertMessage(userMsg)
 
-            // 2. Simular respuesta automática del asistente (offline)
             delay(1000)
             val botReply = generarRespuestaAutomatica(userText)
             val botMsg = ChatMessageEntity(

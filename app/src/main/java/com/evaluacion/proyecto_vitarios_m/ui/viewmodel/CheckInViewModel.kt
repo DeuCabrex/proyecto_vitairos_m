@@ -8,6 +8,7 @@ import com.evaluacion.proyecto_vitarios_m.data.local.entity.CheckInEntity
 import com.evaluacion.proyecto_vitarios_m.data.local.repository.CheckInRepository
 import com.evaluacion.proyecto_vitarios_m.data.remote.RemoteCheckInDto
 import com.evaluacion.proyecto_vitarios_m.data.remote.RetrofitClient
+import com.evaluacion.proyecto_vitarios_m.data.remote.VitairosBackendApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,11 +16,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CheckInViewModel(application: Application) : AndroidViewModel(application) {
+class CheckInViewModel(
+    application: Application,
+    customRepository: CheckInRepository? = null,
+    private val backendApi: VitairosBackendApi = RetrofitClient.backendApi
+) : AndroidViewModel(application) {
 
-    private val repository: CheckInRepository
+    private val repository: CheckInRepository = customRepository
+        ?: CheckInRepository(AppDatabase.getDatabase(application).checkInDao())
 
-    val allCheckIns: StateFlow<List<CheckInEntity>>
+    val allCheckIns: StateFlow<List<CheckInEntity>> = repository.allCheckIns.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
@@ -29,17 +39,6 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-
-    init {
-        val checkInDao = AppDatabase.getDatabase(application).checkInDao()
-        repository = CheckInRepository(checkInDao)
-
-        allCheckIns = repository.allCheckIns.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-    }
 
     fun clearError() {
         _errorMessage.value = null
@@ -59,16 +58,14 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
             )
 
             try {
-                // 1. Guardar siempre en Room (respaldo local)
                 repository.insertCheckIn(nuevoCheckIn)
 
-                // 2. Enviar al backend Spring Boot con RemoteCheckInDto
                 val dto = RemoteCheckInDto(
                     mood = moodIdToString(nuevoCheckIn.moodId),
                     note = nuevoCheckIn.note,
                     timestamp = nuevoCheckIn.timestamp
                 )
-                val response = RetrofitClient.backendApi.syncCheckIn(dto)
+                val response = backendApi.syncCheckIn(dto)
                 if (!response.isSuccessful) {
                     _errorMessage.value = "Guardado en tu dispositivo. El servidor respondió con código ${response.code()}."
                 }
@@ -90,7 +87,7 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
             _isLoadingHistory.value = true
             _errorMessage.value = null
             try {
-                val remotos = RetrofitClient.backendApi.getAllCheckIns()
+                val remotos = backendApi.getAllCheckIns()
                 val localesActuales = allCheckIns.value
                 val timestampsLocales = localesActuales.map { it.timestamp }.toSet()
 

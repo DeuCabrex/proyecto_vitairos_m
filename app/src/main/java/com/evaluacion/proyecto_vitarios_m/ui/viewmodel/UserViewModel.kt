@@ -23,35 +23,31 @@ data class AuthUiState(
     val infoMessage: String? = null
 )
 
-class UserViewModel(application: Application) : AndroidViewModel(application) {
+class UserViewModel(
+    application: Application,
+    customRepository: UserRepository? = null
+) : AndroidViewModel(application) {
 
-    private val repository: UserRepository
-    val userState: StateFlow<UserEntity?>
-    val rolActual: StateFlow<RolUsuario>
+    private val repository: UserRepository = customRepository
+        ?: UserRepository(AppDatabase.getDatabase(application).userDao())
+
+    val userState: StateFlow<UserEntity?> = repository.user.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    val rolActual: StateFlow<RolUsuario> = userState.map { entity ->
+        RolUsuario.fromString(entity?.rol ?: "PACIENTE")
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = RolUsuario.Paciente()
+    )
 
     private val _authUiState = MutableStateFlow(AuthUiState())
     val authUiState: StateFlow<AuthUiState> = _authUiState.asStateFlow()
 
-    init {
-        val userDao = AppDatabase.getDatabase(application).userDao()
-        repository = UserRepository(userDao)
-
-        userState = repository.user.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
-        )
-
-        rolActual = userState.map { entity ->
-            RolUsuario.fromString(entity?.rol ?: "PACIENTE")
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = RolUsuario.Paciente()
-        )
-    }
-
-    // Mantenemos compatibilidad con llamadas existentes
     fun guardarUsuario(alias: String) {
         viewModelScope.launch {
             val current = userState.value
